@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCompanyProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 100 &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.email is string && data.email.size() <= 150 &&
+        data.plan in ['trial', 'monthly_649', 'annual_6200'] &&
+        data.subscriptionStatus in ['trialing', 'active', 'expired'] &&
+        data.workingDaysPerMonth is int && data.workingDaysPerMonth >= 1 && data.workingDaysPerMonth <= 31 &&
+        data.pfRatePercent is number && data.pfRatePercent >= 0 && data.pfRatePercent <= 25 &&
+        data.trialStartedAt is timestamp &&
+        data.trialEndsAt is timestamp && data.trialEndsAt > data.trialStartedAt &&
+        (!('planExpiresAt' in data) || data.planExpiresAt is timestamp) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEmployee(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() <= 150 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+        data.designation is string && data.designation.size() <= 80 &&
+        data.monthlySalary is number && data.monthlySalary >= 0 && data.monthlySalary <= 10000000 &&
+        data.pfApplicable is bool &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendance(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+        data.date is string && data.date.size() == 10 &&
+        data.status in ['Present', 'Absent', 'Half Day', 'Paid Leave', 'Unpaid Leave'] &&
+        data.checkIn is string && data.checkIn.size() <= 20 &&
+        data.checkOut is string && data.checkOut.size() <= 20 &&
+        data.overtimeHours is number && data.overtimeHours >= 0 && data.overtimeHours <= 24 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeave(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.leaveType in ['Casual Leave', 'Sick Leave', 'Paid Leave', 'Unpaid Leave'] &&
+        data.fromDate is string && data.fromDate.size() >= 1 && data.fromDate.size() <= 20 &&
+        data.toDate is string && data.toDate.size() >= 1 && data.toDate.size() <= 20 &&
+        data.days is int && data.days >= 1 && data.days <= 90 &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300 &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.deadline is string && data.deadline.size() >= 1 && data.deadline.size() <= 20 &&
+        data.priority in ['Normal', 'High', 'Urgent'] &&
+        data.status in ['Pending', 'In Progress', 'Completed'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPayrollRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.monthKey is string && data.monthKey.size() == 7 &&
+        isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+        data.baseSalary is number && data.baseSalary >= 0 && data.baseSalary <= 10000000 &&
+        data.workingDays is int && data.workingDays >= 1 && data.workingDays <= 31 &&
+        data.payableDays is number && data.payableDays >= 0 && data.payableDays <= 31 &&
+        data.absentDays is number && data.absentDays >= 0 && data.absentDays <= 31 &&
+        data.overtimeHours is number && data.overtimeHours >= 0 && data.overtimeHours <= 200 &&
+        data.overtimePay is number && data.overtimePay >= 0 && data.overtimePay <= 5000000 &&
+        data.bonus is number && data.bonus >= 0 && data.bonus <= 5000000 &&
+        data.pfDeduction is number && data.pfDeduction >= 0 && data.pfDeduction <= 5000000 &&
+        data.otherDeductions is number && data.otherDeductions >= 0 && data.otherDeductions <= 5000000 &&
+        data.netSalary is number && data.netSalary >= 0 && data.netSalary <= 20000000 &&
+        data.status in ['Draft', 'Paid'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentRequest(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.plan in ['monthly_649', 'annual_6200'] &&
+        data.amount is int &&
+        ((data.plan == 'monthly_649' && data.amount == 649) ||
+         (data.plan == 'annual_6200' && data.amount == 6200)) &&
+        data.utr is string && data.utr.matches('^[A-Za-z0-9]{8,30}$') &&
+        data.status == 'pending' &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'companyName', 'ownerName', 'email', 'plan',
+          'subscriptionStatus', 'workingDaysPerMonth', 'pfRatePercent',
+          'trialStartedAt', 'trialEndsAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'companyName', 'ownerName', 'email', 'plan',
+          'subscriptionStatus', 'workingDaysPerMonth', 'pfRatePercent',
+          'trialStartedAt', 'trialEndsAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().plan == 'trial' &&
+        incoming().subscriptionStatus == 'trialing' &&
+        incoming().trialStartedAt <= request.time &&
+        incoming().trialEndsAt <= request.time + duration.value(8, 'd') &&
+        isValidCompanyProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidCompanyProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().plan == existing().plan &&
+        incoming().subscriptionStatus == existing().subscriptionStatus &&
+        incoming().trialStartedAt == existing().trialStartedAt &&
+        incoming().trialEndsAt == existing().trialEndsAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'ownerName', 'workingDaysPerMonth', 'pfRatePercent', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      match /employees/{employeeId} {
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(employeeId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'email', 'phone', 'department',
+            'designation', 'monthlySalary', 'pfApplicable', 'active',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'email', 'phone', 'department',
+            'designation', 'monthlySalary', 'pfApplicable', 'active',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidEmployee(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(employeeId) &&
+          isValidEmployee(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'email', 'phone', 'department', 'designation',
+            'monthlySalary', 'pfApplicable', 'active', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isOwner(userId) && isValidId(attendanceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(attendanceId) &&
+          incoming().keys().hasAll([
+            'userId', 'employeeId', 'employeeName', 'department', 'date',
+            'status', 'checkIn', 'checkOut', 'overtimeHours',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'employeeId', 'employeeName', 'department', 'date',
+            'status', 'checkIn', 'checkOut', 'overtimeHours',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidAttendance(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(attendanceId) &&
+          isValidAttendance(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().employeeId == existing().employeeId &&
+          incoming().date == existing().date &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'employeeName', 'department', 'status', 'checkIn', 'checkOut',
+            'overtimeHours', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(attendanceId);
+      }
+
+      match /leaves/{leaveId} {
+        allow get: if isOwner(userId) && isValidId(leaveId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(leaveId) &&
+          incoming().keys().hasAll([
+            'userId', 'employeeId', 'employeeName', 'leaveType',
+            'fromDate', 'toDate', 'days', 'reason', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'employeeId', 'employeeName', 'leaveType',
+            'fromDate', 'toDate', 'days', 'reason', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().status == 'Pending' &&
+          isValidLeave(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(leaveId) &&
+          isValidLeave(incoming(), userId) &&
+          existing().status == 'Pending' &&
+          incoming().status in ['Approved', 'Rejected'] &&
+          incoming().userId == existing().userId &&
+          incoming().employeeId == existing().employeeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(leaveId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          incoming().keys().hasAll([
+            'userId', 'employeeId', 'employeeName', 'title',
+            'description', 'deadline', 'priority', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'employeeId', 'employeeName', 'title',
+            'description', 'deadline', 'priority', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'title', 'description', 'deadline', 'priority', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /announcements/{announcementId} {
+        allow get: if isOwner(userId) && isValidId(announcementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(announcementId) &&
+          incoming().keys().hasAll(['userId', 'title', 'body', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'body', 'createdAt', 'updatedAt']) &&
+          isValidAnnouncement(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(announcementId) &&
+          isValidAnnouncement(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(announcementId);
+      }
+
+      match /payrollRuns/{payrollId} {
+        allow get: if isOwner(userId) && isValidId(payrollId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(payrollId) &&
+          incoming().keys().hasAll([
+            'userId', 'monthKey', 'employeeId', 'employeeName', 'department',
+            'baseSalary', 'workingDays', 'payableDays', 'absentDays',
+            'overtimeHours', 'overtimePay', 'bonus', 'pfDeduction',
+            'otherDeductions', 'netSalary', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'monthKey', 'employeeId', 'employeeName', 'department',
+            'baseSalary', 'workingDays', 'payableDays', 'absentDays',
+            'overtimeHours', 'overtimePay', 'bonus', 'pfDeduction',
+            'otherDeductions', 'netSalary', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPayrollRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(payrollId) &&
+          isValidPayrollRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().monthKey == existing().monthKey &&
+          incoming().employeeId == existing().employeeId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'employeeName', 'department', 'baseSalary', 'workingDays',
+            'payableDays', 'absentDays', 'overtimeHours', 'overtimePay',
+            'bonus', 'pfDeduction', 'otherDeductions', 'netSalary',
+            'status', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(payrollId);
+      }
+
+      match /paymentRequests/{requestId} {
+        allow get: if isOwner(userId) && isValidId(requestId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(requestId) &&
+          incoming().keys().hasAll([
+            'userId', 'companyName', 'email', 'plan', 'amount', 'utr',
+            'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'companyName', 'email', 'plan', 'amount', 'utr',
+            'status', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPaymentRequest(incoming(), userId);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

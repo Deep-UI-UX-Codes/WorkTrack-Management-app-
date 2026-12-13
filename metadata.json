@@ -1,0 +1,6 @@
+{
+  "name": "WorkTrack Pro",
+  "description": "Payroll, HR, employee attendance, and salary calculation app with interactive company demo mode, 7-day free trial, and subscription plans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

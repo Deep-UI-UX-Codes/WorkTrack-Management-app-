@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkTrack Pro | Employee Management</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="brand-logo">W</div>
+    <h1>WorkTrack Pro</h1>
+    <p>Smart Employee Management System</p>
+
+    <div class="demo-box">
+      <span class="demo-tag">FREE DEMO</span>
+      <h3>Explore WorkTrack Pro</h3>
+      <p>Try all major features using sample employees.</p>
+
+      <label>Choose Demo Account</label>
+      <select id="demoRole">
+        <option value="HR">HR Admin</option>
+        <option value="Management">Management</option>
+        <option value="Employee">Employee</option>
+      </select>
+
+      <select id="demoEmployee" hidden></select>
+
+      <button type="button" id="startDemoBtn" class="primary-btn full">
+        ▶ Start Free Demo
+      </button>
+    </div>
+
+    <div class="login-divider">OR LOGIN</div>
+
+    <form id="loginForm">
+      <label>Email Address</label>
+      <input id="loginEmail" type="email" required placeholder="Enter your email">
+
+      <label>Password</label>
+      <input id="loginPassword" type="password" required placeholder="Enter password">
+
+      <button class="primary-btn full">Sign In</button>
+    </form>
+
+    <p id="loginError" class="error"></p>
+
+    <div class="premium-box">
+      <h3>Upgrade to Premium</h3>
+      <h2>₹499 <small>/ month</small></h2>
+      <p>Unlock complete workforce management.</p>
+      <button type="button" id="premiumBtn" class="secondary-btn full">
+        Get Premium
+      </button>
+    </div>
+
+    <small class="demo-note">Demo uses sample data only. No real employee records.</small>
+  </div>
+</div>
+
+
+<div id="app" class="app" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span>W</span> WorkTrack Pro</div>
+    <div class="side-user">
+      <div class="avatar" id="userAvatar">U</div>
+      <div><b id="userName">User</b><small id="userRole">Employee</small></div>
+    </div>
+
+    <nav>
+      <button class="nav active" data-page="dashboard">▦ Dashboard</button>
+      <button class="nav" data-page="employees" data-roles="HR">♙ Employees</button>
+      <button class="nav" data-page="attendance">◷ Attendance</button>
+      <button class="nav" data-page="leaves">▤ Leaves</button>
+      <button class="nav" data-page="tasks">✓ Tasks</button>
+      <button class="nav" data-page="payroll" data-roles="HR">₹ Payroll</button>
+      <button class="nav" data-page="announcements">◉ Announcements</button>
+      <button class="nav" data-page="reports">▥ Reports</button>
+      <button class="nav" data-page="settings">⚙ Settings</button>
+    </nav>
+    <button id="logoutBtn" class="logout-btn">↪ Sign Out</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2 id="pageTitle">Dashboard</h2>
+        <p id="todayDate"></p>
+      </div>
+      <div class="top-user"><span id="topName">User</span><div class="avatar">W</div></div>
+    </header>
+
+    <section id="dashboard" class="page">
+      <div class="welcome">
+        <div><h1>Welcome back, <span id="welcomeName">User</span>!</h1>
+        <p>Here's what's happening in your workplace today.</p></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><span>Total Employees</span><h2 id="totalEmployees">0</h2><small>Active workforce</small></div>
+        <div class="stat-card green"><span>Present Today</span><h2 id="presentCount">0</h2><small>Checked in</small></div>
+        <div class="stat-card red"><span>Absent Today</span><h2 id="absentCount">0</h2><small>Not present</small></div>
+        <div class="stat-card orange"><span>Pending Leaves</span><h2 id="pendingCount">0</h2><small>Awaiting approval</small></div>
+      </div>
+      <div class="content-grid">
+        <div class="panel">
+          <h3>Attendance Overview</h3>
+          <canvas id="attendanceChart"></canvas>
+        </div>
+        <div class="panel">
+          <h3>Today's Attendance</h3>
+          <div id="todayList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="employees" class="page" hidden>
+      <div class="page-actions"><div><h2>Employees</h2><p>Manage your workforce</p></div>
+      <button id="addEmployeeBtn" class="primary-btn">+ Add Employee</button></div>
+      <div id="employeeFormBox" class="panel" hidden>
+        <h3>Add New Employee</h3>
+        <form id="employeeForm" class="form-grid">
+          <input id="empName" required placeholder="Full name">
+          <input id="empEmail" type="email" required placeholder="Email address">
+          <input id="empPhone" placeholder="Phone number">
+          <input id="empDepartment" required placeholder="Department">
+          <input id="empDesignation" placeholder="Designation">
+          <input id="empSalary" type="number" min="0" placeholder="Monthly salary">
+          <input id="empPassword" type="password" minlength="6" required placeholder="Initial login password">
+          <button class="primary-btn">Save Employee</button>
+          <button type="button" id="cancelEmployee" class="secondary-btn">Cancel</button>
+        </form>
+      </div>
+      <div class="panel">
+        <input id="employeeSearch" placeholder="Search employees...">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Designation</th><th>Salary</th><th>Actions</th></tr></thead>
+          <tbody id="employeeTable"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="attendance" class="page" hidden>
+      <div class="page-actions"><div><h2>Attendance</h2><p>Daily attendance tracking</p></div></div>
+      <div class="panel self-card">
+        <h3>My Attendance</h3>
+        <p id="selfAttendanceStatus">Check your attendance</p>
+        <div class="button-row">
+          <button id="checkInBtn" class="primary-btn">Check In</button>
+          <button id="checkOutBtn" class="secondary-btn">Check Out</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Employee Attendance</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Employee</th><th>Department</th><th>Status</th><th>Check In</th><th>Check Out</th><th>Action</th></tr></thead>
+          <tbody id="attendanceTable"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="leaves" class="page" hidden>
+      <div class="page-actions"><div><h2>Leave Management</h2><p>Apply and approve leaves</p></div></div>
+      <div class="panel">
+        <h3>Apply for Leave</h3>
+        <form id="leaveForm" class="form-grid">
+          <select id="leaveType"><option>Casual Leave</option><option>Sick Leave</option><option>Paid Leave</option><option>Unpaid Leave</option></select>
+          <input id="leaveFrom" type="date" required>
+          <input id="leaveTo" type="date" required>
+          <input id="leaveReason" required placeholder="Reason for leave">
+          <button class="primary-btn">Submit Request</button>
+        </form>
+      </div>
+      <div class="panel"><h3>Leave Requests</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="leaveTable"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="tasks" class="page" hidden>
+      <div class="page-actions"><div><h2>Task Management</h2><p>Assign and track work</p></div></div>
+      <div class="panel" id="taskFormBox">
+        <h3>Create Task</h3>
+        <form id="taskForm" class="form-grid">
+          <input id="taskTitle" required placeholder="Task title">
+          <select id="taskEmployee" required></select>
+          <input id="taskDeadline" type="date" required>
+          <select id="taskPriority"><option>Normal</option><option>High</option><option>Urgent</option></select>
+          <textarea id="taskDescription" placeholder="Task details"></textarea>
+          <button class="primary-btn">Assign Task</button>
+        </form>
+      </div>
+      <div class="panel"><h3>All Tasks</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Task</th><th>Assigned To</th><th>Deadline</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="taskTable"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="payroll" class="page" hidden>
+      <h2>Payroll Overview</h2>
+      <div class="panel"><h3>Monthly Salary Summary</h3>
+      <h2 id="salaryTotal">₹0</h2>
+      <p id="salaryEmployees">0 employees</p>
+      <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Monthly Salary</th></tr></thead><tbody id="payrollTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="announcements" class="page" hidden>
+      <h2>Company Announcements</h2>
+      <div class="panel" id="announcementFormBox">
+        <form id="announcementForm">
+          <input id="announcementTitle" required placeholder="Announcement title">
+          <textarea id="announcementText" required placeholder="Write announcement"></textarea>
+          <button class="primary-btn">Publish</button>
+        </form>
+      </div>
+      <div id="announcementList"></div>
+    </section>
+
+    <section id="reports" class="page" hidden>
+      <h2>Attendance Reports</h2>
+      <div class="panel">
+        <button id="exportBtn" class="primary-btn">Download CSV</button>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Employee</th><th>Present</th><th>Absent</th><th>Leave</th><th>Attendance %</th></tr></thead>
+          <tbody id="reportTable"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="settings" class="page" hidden>
+      <h2>Account Settings</h2>
+      <div class="panel">
+        <h3>WorkTrack Pro</h3>
+        <p id="settingsEmail"></p>
+        <p id="settingsRole"></p>
+        <button id="changePasswordBtn" class="secondary-btn">Reset Password Email</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

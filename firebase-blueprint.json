@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "CompanyProfile": {
+      "title": "CompanyProfile",
+      "description": "Company workspace profile, payroll defaults, and 7-day trial / subscription metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "companyName": { "type": "string", "description": "Registered company name" },
+        "ownerName": { "type": "string", "description": "HR admin or owner name" },
+        "email": { "type": "string", "description": "Workspace contact email" },
+        "plan": { "type": "string", "enum": ["trial", "monthly_649", "annual_6200"], "description": "Active plan code" },
+        "subscriptionStatus": { "type": "string", "enum": ["trialing", "active", "expired"], "description": "Subscription lifecycle state" },
+        "workingDaysPerMonth": { "type": "integer", "description": "Standard monthly working days for salary proration (1-31)" },
+        "pfRatePercent": { "type": "number", "description": "Default employee PF deduction percentage (0-25)" },
+        "trialStartedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when 7-day trial started" },
+        "trialEndsAt": { "type": "string", "format": "date-time", "description": "Timestamp 7 days after trial start" },
+        "planExpiresAt": { "type": "string", "format": "date-time", "description": "Optional paid subscription expiry timestamp" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "companyName", "ownerName", "email", "plan", "subscriptionStatus", "workingDaysPerMonth", "pfRatePercent", "trialStartedAt", "trialEndsAt", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Company employee record with department, designation, and base monthly salary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Workspace owner UID" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "department": { "type": "string" },
+        "designation": { "type": "string" },
+        "monthlySalary": { "type": "number" },
+        "pfApplicable": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "phone", "department", "designation", "monthlySalary", "pfApplicable", "active", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily employee attendance status, check-in/out times, and overtime hours.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "department": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string", "enum": ["Present", "Absent", "Half Day", "Paid Leave", "Unpaid Leave"] },
+        "checkIn": { "type": "string" },
+        "checkOut": { "type": "string" },
+        "overtimeHours": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeId", "employeeName", "department", "date", "status", "checkIn", "checkOut", "overtimeHours", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Employee leave request with approval status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "leaveType": { "type": "string", "enum": ["Casual Leave", "Sick Leave", "Paid Leave", "Unpaid Leave"] },
+        "fromDate": { "type": "string" },
+        "toDate": { "type": "string" },
+        "days": { "type": "integer" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeId", "employeeName", "leaveType", "fromDate", "toDate", "days", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "WorkTask": {
+      "title": "WorkTask",
+      "description": "Assigned employee work task and completion status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "deadline": { "type": "string" },
+        "priority": { "type": "string", "enum": ["Normal", "High", "Urgent"] },
+        "status": { "type": "string", "enum": ["Pending", "In Progress", "Completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeId", "employeeName", "title", "description", "deadline", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Company-wide HR announcement.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "createdAt", "updatedAt"]
+    },
+    "PayrollRecord": {
+      "title": "PayrollRecord",
+      "description": "Calculated monthly payroll record and net salary breakdown.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "department": { "type": "string" },
+        "baseSalary": { "type": "number" },
+        "workingDays": { "type": "integer" },
+        "payableDays": { "type": "number" },
+        "absentDays": { "type": "number" },
+        "overtimeHours": { "type": "number" },
+        "overtimePay": { "type": "number" },
+        "bonus": { "type": "number" },
+        "pfDeduction": { "type": "number" },
+        "otherDeductions": { "type": "number" },
+        "netSalary": { "type": "number" },
+        "status": { "type": "string", "enum": ["Draft", "Paid"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "monthKey", "employeeId", "employeeName", "department", "baseSalary", "workingDays", "payableDays", "absentDays", "overtimeHours", "overtimePay", "bonus", "pfDeduction", "otherDeductions", "netSalary", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Subscription upgrade UTR verification request for 649/month or 6200/year plans.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "email": { "type": "string" },
+        "plan": { "type": "string", "enum": ["monthly_649", "annual_6200"] },
+        "amount": { "type": "integer" },
+        "utr": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "companyName", "email", "plan", "amount", "utr", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CompanyProfile" },
+      "description": "Company workspace profile and 7-day trial metadata."
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Company employees directory."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance records keyed by date and employee."
+    },
+    "/users/{userId}/leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Employee leave requests and approvals."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WorkTask" },
+      "description": "Assigned employee tasks."
+    },
+    "/users/{userId}/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Company announcements."
+    },
+    "/users/{userId}/payrollRuns/{payrollId}": {
+      "schema": { "$ref": "#/entities/PayrollRecord" },
+      "description": "Monthly calculated payroll records."
+    },
+    "/users/{userId}/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "Subscription upgrade payment verification requests."
+    }
+  }
+}
